@@ -1,59 +1,49 @@
-#!/usr/bin/env python3
-"""Milo Animation Formula — make.fun program/v1 entry.
+"""Milo Animation Formula — v2 entrypoint.
 
-Writes the scene-locked animation formula for Milo the Orange Cat
-and the Rain Lantern to $MAKEFUN_OUTPUT_DIR/entry.txt.
-
-The formula is a studio-handoff text: a verbatim character lock, a prompt
-template, a tool chain with settings, a sound/voice lock, and the
-scene-by-scene application across five scenes. 896 characters, inside the
-competition's 1-1000 character gate.
+Writes the scene-locked Milo formula (DRAFT-v5.txt, 894 chars) to
+$MAKEFUN_OUTPUT_DIR/entry.txt. Deterministic: the output is a fixed
+string, byte-identical on every run. Gate: 1-1000 chars UTF-8.
 """
 
 import os
+import sys
 
-HEAD = """MILO FORMULA
-LOCK (verbatim): Milo, small orange tabby, cream belly, white chest patch, green eyes, pink nose, big head, dark-tipped tail. Seed 4242, 3-view sheet.
-TEMPLATE: [LOCK] + [action] + [camera] + [light] + [sound] + [voice] — 3D storybook 16:9 24fps.
-TOOLS: Midjourney v6.1, --chaos 5; Runway Gen-3 Alpha 10s, motion 5; Resolve teal/amber + mix.
-SOUND: rain -18dB always; hum 180Hz sine -24dB from S2; piano 3-note C-minor motif.
-VOICE: ElevenLabs warm narrator, low and slow, all scenes; Milo purrs/meows only, never speaks.
+
+FORMULA = """LOCK (verbatim): Milo, small orange tabby, dense fur, dark stripes, cream belly, white chest, green eyes, pink nose, round ears, big head 1/3 body, dark-tip tail. Seed 4242.
+TEMPLATE: [LOCK]+[action]+[camera]+[light]+[sound]+[voice], 24fps.
+TOOLS: Midjourney v6.1 --ar 16:9 --v 6.1 --chaos 5; Runway Gen-3 Alpha 1st-frame, motion 5; Resolve teal/amber.
+SOUND: Udio C-minor motif; Mix: rain -18dB, hum 180Hz -24dB S2+, piano -12dB, master -6dB.
+VOICE: ElevenLabs narrator low/slow -14dB; Milo purrs/meows.
+S1: [LOCK] shakes off rain, under awning, 24mm, blue moon, rain -18dB, V:low.
+S2: [LOCK] at lantern, 50mm CU, glow in eyes, hum -24dB, V:low.
+S3: [LOCK] follows glow, 35mm track L-R, amber spill, hum -24dB, V:low.
+S4: [LOCK] in glow, high wide, amber/blue, hum -24dB, V:low.
+S5: [LOCK] curls by lantern, push-in slow, rain eases, piano resolves, V:low.
+QC: frame 1 vs LOCK; drift=re-roll.
 """
 
-SCENES = """S1 Rainy street: Milo shakes rain off, ducks under awning, wide, blue moonlight.
-S2 Puddle lantern: close-up, glow in eyes, hum fades in.
-S3 Lantern lit: Milo follows the glow, amber spill, tracking.
-S4 Glow spreads: high wide, amber vs blue.
-S5 Milo curls by lantern: push-in, rain eases, piano resolves.
-QC: frame 1 vs sheet; drift = re-roll. Never edit LOCK."""
 
-TEXT = HEAD + SCENES
+def resolve_output_dir() -> str:
+    """Output dir from the environment, falling back to ./output."""
+    return os.environ.get("MAKEFUN_OUTPUT_DIR", "output")
 
 
-GATE_MIN = 1
-GATE_MAX = 1000
-
-
-def entry_text():
-    """Return the formula, enforcing the competition's 1-1000 char gate."""
-    text = TEXT
-    if not GATE_MIN <= len(text) <= GATE_MAX or not text.strip():
-        raise ValueError(
-            f"formula is {len(text)} chars, outside the {GATE_MIN}-{GATE_MAX} gate"
-        )
-    return text
-
-
-def output_path():
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "output")
+def main() -> int:
+    out_dir = resolve_output_dir()
     os.makedirs(out_dir, exist_ok=True)
-    return os.path.join(out_dir, "entry.txt")
-
-
-def main():
-    with open(output_path(), "w", encoding="utf-8") as f:
-        f.write(entry_text())
+    path = os.path.join(out_dir, "entry.txt")
+    data = FORMULA.encode("utf-8")
+    if not 1 <= len(FORMULA) <= 1000:
+        raise SystemExit(f"formula {len(FORMULA)} chars outside 1-1000 gate")
+    # Determinism guard: the formula is a fixed literal; any accidental
+    # edit that changes its length is caught here before writing.
+    if len(FORMULA) != 894:
+        raise SystemExit(f"formula changed: {len(FORMULA)} chars, expected 894")
+    with open(path, "wb") as f:
+        f.write(data)
+    print(f"wrote {path} ({len(data)} bytes, {len(FORMULA)} chars)")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
